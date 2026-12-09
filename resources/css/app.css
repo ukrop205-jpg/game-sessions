@@ -1,0 +1,12 @@
+@import "tailwindcss";
+
+@source "../views";
+@source "../js";
+@source "../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views";
+
+@layer components {
+    .panel { @apply rounded-2xl border border-zinc-800 bg-zinc-900 p-5; }
+    .field { @apply w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-zinc-100; }
+    .button-primary { @apply inline-block cursor-pointer rounded-lg bg-lime-300 px-4 py-2 font-semibold text-zinc-950 hover:bg-lime-200; }
+    .button-secondary { @apply inline-block cursor-pointer rounded-lg border border-zinc-700 px-4 py-2 text-zinc-100 hover:bg-zinc-800; }
+}
