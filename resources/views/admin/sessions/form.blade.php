@@ -30,7 +30,11 @@
                 <input class="field" type="datetime-local" name="starts_at" value="{{ old('starts_at', $gameSession->starts_at?->format('Y-m-d\TH:i')) }}" required>
             </label>
             <label class="grid gap-2">Кількість місць
-                <input class="field" type="number" name="capacity" value="{{ old('capacity', $gameSession->capacity) }}" min="1" max="10000" required>
+                <input class="field" type="number" name="capacity" value="{{ old('capacity', $gameSession->capacity ?? 9) }}" min="1" max="10000" list="formation-sizes" required>
+                <datalist id="formation-sizes">
+                    <option value="9">Відділення</option>
+                    <option value="27">Взвод</option>
+                </datalist>
             </label>
             @if ($gameSession->image_path)
                 <img class="max-w-48 rounded-lg" src="{{ route('sessions.image', $gameSession) }}" alt="Поточне зображення сесії">

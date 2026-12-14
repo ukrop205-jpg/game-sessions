@@ -31,8 +31,11 @@ erDiagram
         bigint id PK
         bigint game_session_id FK
         bigint user_id FK
+        string roster_position
         timestamp cancelled_at
     }
 ```
 
 У `bookings` діє складене обмеження унікальності для `game_session_id` та `user_id`.
+
+Поле `roster_position` зберігає код команди й ігрової ролі. Для старих заявок поле може бути порожнім.

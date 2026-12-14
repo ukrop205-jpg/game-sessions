@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Booking;
 use App\Models\GameSession;
+use App\Models\Roster;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +14,11 @@ class BookingController
 {
     public function store(Request $request, GameSession $gameSession): RedirectResponse
     {
-        DB::transaction(function () use ($request, $gameSession) {
+        $position = $request->validate([
+            'roster_position' => ['required', 'string', 'max:40'],
+        ], ['roster_position.required' => 'Оберіть команду та роль.'])['roster_position'];
+
+        DB::transaction(function () use ($request, $gameSession, $position) {
             $session = GameSession::query()->lockForUpdate()->findOrFail($gameSession->id);
             abort_unless($session->status === 'published', 404);
 
@@ -31,8 +36,20 @@ class BookingController
                 throw ValidationException::withMessages(['booking' => 'Вільних місць немає.']);
             }
 
+            $role = Roster::positions($session->capacity)[$position] ?? null;
+            if (!$role) {
+                throw ValidationException::withMessages(['roster_position' => 'Оберіть роль із цієї сесії.']);
+            }
+
+            $positionCount = $session->activeBookings()
+                ->whereIn('roster_position', Roster::equivalentPositions($position, $session->capacity))->count();
+            if ($positionCount >= $role['limit']) {
+                throw ValidationException::withMessages(['roster_position' => 'Ця роль у команді вже зайнята.']);
+            }
+
             $booking ??= new Booking;
             $booking->user()->associate($request->user());
+            $booking->roster_position = $position;
             $booking->cancelled_at = null;
             $session->bookings()->save($booking);
         }, 3);

@@ -11,8 +11,6 @@
         <nav aria-label="Головне меню" class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-6 py-5 text-sm">
             <a class="font-bold text-lime-300" href="{{ route('home') }}">Ігрові сесії</a>
             <a href="{{ route('sessions.index') }}">Каталог</a>
-            <a href="{{ route('tools.squad') }}">Калькулятор Squad</a>
-            <a href="{{ route('tools.arma') }}">Друг Arma</a>
             @auth
                 <a href="{{ route('dashboard') }}">Мої заявки</a>
                 @can('admin')

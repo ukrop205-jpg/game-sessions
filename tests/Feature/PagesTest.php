@@ -30,13 +30,19 @@ class PagesTest extends TestCase
         $this->assertSame(10, Booking::whereNull('cancelled_at')->count());
         $this->assertSame(2, Booking::whereNotNull('cancelled_at')->count());
 
-        $full = GameSession::where('capacity', 2)->firstOrFail();
+        $full = GameSession::where('title', 'Вечір для новачків')->firstOrFail();
+        $this->assertSame(9, $full->capacity);
+        $this->assertDatabaseHas('categories', ['name' => 'WARNO']);
+        $this->get(route('sessions.show', $full))->assertOk()->assertSee('Відділення · 9 гравців');
+        $platoon = GameSession::where('capacity', 27)->where('status', 'published')->firstOrFail();
+        $this->get(route('sessions.show', $platoon))->assertOk()->assertSee('Взвод · 27 гравців')->assertSee('3-тє відділення');
+        $full->update(['capacity' => 2]);
         $this->get('/')->assertOk()->assertSee('Ігрові сесії');
         $this->get('/sessions')->assertOk()->assertViewHas('sessions', fn ($list) => $list->total() === 12 && $list->count() === 9);
         $this->get('/sessions?page=2')->assertOk()->assertViewHas('sessions', fn ($list) => $list->count() === 3);
         $this->get(route('sessions.show', $full))->assertOk()->assertSee('Усі місця зайняті.');
-        $this->get('/squad-calculator')->assertOk()->assertSee('Калькулятор Squad');
-        $this->get('/arma-friend')->assertOk()->assertSee('Друг Arma');
+        $this->get('/squad-calculator')->assertNotFound();
+        $this->get('/arma-friend')->assertNotFound();
         $this->get(route('sessions.show', GameSession::where('status', 'draft')->firstOrFail()))->assertNotFound();
     }
 
@@ -77,21 +83,38 @@ class PagesTest extends TestCase
 
     public function test_duplicate_capacity_cancellation_and_rebooking(): void
     {
-        $session = GameSession::where('capacity', 2)->firstOrFail();
+        $session = GameSession::where('title', 'Вечір для новачків')->firstOrFail();
+        $session->update(['capacity' => 2]);
         $url = route('bookings.store', $session);
+        $position = ['roster_position' => 'alpha-medic'];
 
         $this->post($url)->assertRedirect('/login');
-        $this->actingAs($this->user('olena'))->post($url)->assertSessionHasErrors('booking');
-        $this->actingAs($this->user('admin'))->post($url)->assertSessionHasErrors('booking');
+        $this->actingAs($this->user('olena'))->post($url, $position)->assertSessionHasErrors('booking');
+        $this->actingAs($this->user('admin'))->post($url, $position)->assertSessionHasErrors('booking');
 
         $this->delete($url)->assertRedirect('/dashboard');
         $this->assertSame(2, $session->activeBookings()->count());
 
         $this->actingAs($this->user('olena'))->delete($url)->assertRedirect('/dashboard');
         $this->assertSame(1, $session->activeBookings()->count());
-        $this->post($url)->assertRedirect('/dashboard');
+        $this->post($url, $position)->assertRedirect('/dashboard');
         $this->assertSame(2, $session->activeBookings()->count());
         $this->assertSame(2, $session->bookings()->count());
+    }
+
+    public function test_roster_position_cannot_be_double_booked_and_is_released_on_cancellation(): void
+    {
+        $session = GameSession::where('title', 'Вечір спільноти')->firstOrFail();
+        $url = route('bookings.store', $session);
+        $position = ['roster_position' => 'alpha-gunner'];
+
+        $this->get(route('sessions.show', $session))->assertOk()->assertSee('Склад сесії та ролі')->assertSee('Кулеметник');
+        $this->actingAs($this->user('olena'))->post($url, $position)->assertRedirect('/dashboard');
+        $this->get('/dashboard')->assertSee('Відділення · Кулеметник');
+        $this->actingAs($this->user('maksym'))->post($url, $position)->assertSessionHasErrors('roster_position');
+        $this->actingAs($this->user('olena'))->delete($url)->assertRedirect('/dashboard');
+        $this->actingAs($this->user('maksym'))->post($url, $position)->assertRedirect('/dashboard');
+        $this->assertSame(1, $session->activeBookings()->count());
     }
 
     public function test_admin_manages_sessions_images_and_booking_history(): void

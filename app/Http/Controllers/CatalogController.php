@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\GameSession;
+use App\Models\Roster;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
@@ -39,7 +40,21 @@ class CatalogController
     {
         abort_unless($gameSession->status === 'published', 404);
 
+        $occupied = $gameSession->activeBookings()->whereNotNull('roster_position')
+            ->selectRaw('roster_position, count(*) as occupied')
+            ->groupBy('roster_position')->pluck('occupied', 'roster_position');
+
+        $teams = collect(Roster::positions($gameSession->capacity))->map(function ($position, $key) use ($occupied, $gameSession) {
+            $keys = Roster::equivalentPositions($key, $gameSession->capacity);
+
+            return $position + [
+                'key' => $key,
+                'available' => max(0, $position['limit'] - $occupied->only($keys)->sum()),
+            ];
+        })->groupBy('team');
+
         return view('sessions.show', [
+            'teams' => $teams,
             'gameSession' => $gameSession->load('category')->loadCount('activeBookings'),
             'booked' => $request->user() && $gameSession->activeBookings()->where('user_id', $request->user()->id)->exists(),
         ]);

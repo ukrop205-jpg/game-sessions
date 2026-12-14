@@ -10,7 +10,7 @@
         @forelse ($bookings as $booking)
             <li class="panel flex flex-wrap justify-between gap-4">
                 <div><strong>{{ $booking->user->name }}</strong><p class="text-zinc-300">{{ $booking->user->email }}</p></div>
-                <span>{{ $booking->cancelled_at ? 'Скасовано' : 'Активна' }}</span>
+                <span>{{ $booking->rosterLabel() ?? 'Роль не вибрано' }} · {{ $booking->cancelled_at ? 'Скасовано' : 'Активна' }}</span>
             </li>
         @empty
             <li>Заявок ще немає.</li>

@@ -34,7 +34,7 @@
                 @endif
                 <p class="text-sm text-lime-300">{{ $gameSession->category->name }}</p>
                 <h2 class="text-xl font-semibold"><a class="hover:underline" href="{{ route('sessions.show', $gameSession) }}">{{ $gameSession->title }}</a></h2>
-                <p class="text-sm text-zinc-300">{{ $gameSession->starts_at->format('d.m.Y, H:i') }} · {{ $gameSession->capacity - $gameSession->active_bookings_count }} вільних місць</p>
+                <p class="text-sm text-zinc-300">{{ $gameSession->starts_at->format('d.m.Y, H:i') }} · {{ \App\Models\Roster::format($gameSession->capacity) }} · {{ $gameSession->active_bookings_count }}/{{ $gameSession->capacity }} гравців</p>
             </article>
         @empty
             <p>За цими фільтрами сесій немає.</p>

@@ -10,7 +10,8 @@
         @endif
         <p class="text-lime-300">{{ $gameSession->category->name }}</p>
         <h1 class="mt-2 text-4xl font-bold">{{ $gameSession->title }}</h1>
-        <p class="mt-4 text-zinc-300">{{ $gameSession->starts_at->format('d.m.Y, H:i') }} · {{ $gameSession->capacity - $gameSession->active_bookings_count }} вільних місць із {{ $gameSession->capacity }}</p>
+        <p class="mt-4 text-zinc-300">{{ $gameSession->starts_at->format('d.m.Y, H:i') }} · {{ \App\Models\Roster::format($gameSession->capacity) }} · {{ $gameSession->capacity }} гравців</p>
+        <p class="mt-1 text-sm text-zinc-300">Зареєстровано {{ $gameSession->active_bookings_count }} / {{ $gameSession->capacity }}</p>
         <p class="mt-5 whitespace-pre-line">{{ $gameSession->description }}</p>
         <div class="mt-7">
             @if ($booked)
@@ -20,15 +21,41 @@
             @elseif ($gameSession->active_bookings_count >= $gameSession->capacity)
                 <p>Усі місця зайняті.</p>
             @else
-                @auth
-                    <form method="post" action="{{ route('bookings.store', $gameSession) }}">
-                        @csrf
-                        <button class="button-primary">Записатися</button>
-                    </form>
-                @else
+                @guest
                     <a class="button-primary" href="{{ route('login') }}">Увійти для запису</a>
-                @endauth
+                @endguest
             @endif
         </div>
     </article>
+    @php($canBook = auth()->check() && !$booked && $gameSession->starts_at->isFuture() && $gameSession->active_bookings_count < $gameSession->capacity)
+    <section class="mt-8" aria-labelledby="roster-heading">
+        <h2 id="roster-heading" class="text-2xl font-bold">Склад сесії та ролі</h2>
+        <form method="post" action="{{ route('bookings.store', $gameSession) }}" class="mt-4">
+            @csrf
+            <div class="grid gap-4 sm:grid-cols-2">
+                @foreach ($teams as $team => $positions)
+                    <fieldset class="panel">
+                        <legend class="px-2 text-lg font-semibold">{{ $team }}</legend>
+                        <ul class="divide-y divide-zinc-800">
+                            @foreach ($positions as $position)
+                                @php($open = $position['available'] > 0 && $gameSession->active_bookings_count < $gameSession->capacity && $gameSession->starts_at->isFuture())
+                                <li class="py-3">
+                                    <label class="flex items-center gap-3">
+                                        @if ($canBook && $open)
+                                            <input class="accent-lime-300" type="radio" name="roster_position" value="{{ $position['key'] }}" @checked(old('roster_position') === $position['key']) required>
+                                        @endif
+                                        <span>{{ $position['role'] }}</span>
+                                        <span class="ml-auto text-sm text-zinc-400">{{ $open ? 'Вільно: '.$position['available'] : 'Недоступно' }}</span>
+                                    </label>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </fieldset>
+                @endforeach
+            </div>
+            @if ($canBook)
+                <button class="button-primary mt-4">Забронювати роль</button>
+            @endif
+        </form>
+    </section>
 @endsection

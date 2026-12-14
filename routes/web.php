@@ -7,8 +7,6 @@ Route::view('/', 'home')->name('home');
 Route::get('/sessions', [CatalogController::class, 'index'])->name('sessions.index');
 Route::get('/sessions/{gameSession}', [CatalogController::class, 'show'])->name('sessions.show');
 Route::get('/sessions/{gameSession}/image', [CatalogController::class, 'image'])->name('sessions.image');
-Route::view('/squad-calculator', 'tools.squad-calculator')->name('tools.squad');
-Route::view('/arma-friend', 'tools.arma-friend')->name('tools.arma');
 
 Route::middleware('guest')->group(function () {
     Route::view('/login', 'auth.login')->name('login');

@@ -16,6 +16,7 @@
                         @endif
                     </h2>
                     <p class="mt-1 text-zinc-300">{{ $booking->gameSession->starts_at->format('d.m.Y, H:i') }} · {{ $booking->cancelled_at ? 'Скасовано' : 'Активна' }}</p>
+                    <p class="mt-1 text-sm text-zinc-300">{{ $booking->rosterLabel() ?? 'Роль не вибрано' }}</p>
                 </div>
                 @unless ($booking->cancelled_at)
                     <form method="post" action="{{ route('bookings.destroy', $booking->gameSession) }}">
